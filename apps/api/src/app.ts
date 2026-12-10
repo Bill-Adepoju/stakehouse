@@ -27,7 +27,12 @@ export async function buildApp(): Promise<FastifyInstance> {
   });
 
   await app.register(cookie);
-  await app.register(cors, { origin: config.webOrigin, credentials: true });
+  // @fastify/cors only allows GET, HEAD and POST by default; the deposit-limit form uses PUT.
+  await app.register(cors, {
+    origin: config.webOrigin,
+    credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PUT'],
+  });
 
   app.setErrorHandler((error, _request, reply) => sendError(reply, error));
   app.setNotFoundHandler((_request, reply) =>
