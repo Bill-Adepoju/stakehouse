@@ -28,6 +28,24 @@ npm run app:up:bugs     # same stack with the 7 planted bugs on
 
 `npm run smoke` checks a running stack. `npm run app:down` stops it and wipes the database.
 
+## What it tests
+
+| Layer         | Tool                   | Tests | Covers                                                                                          |
+| ------------- | ---------------------- | ----- | ----------------------------------------------------------------------------------------------- |
+| Unit          | Jest                   | 62    | Money formatting and parsing, odds and payouts, stake and deposit limits, dates, age gate       |
+| API           | Jest + Frisby + Ajv    | 54    | Sign-up, wallet, webhooks, safer gambling, bets, settlement; schemas and error codes            |
+| E2E           | Cypress                | 17    | The full journey (sign-up → deposit → bet → settle → withdraw), bet slip, money display, limits |
+| Accessibility | Cypress + axe-core     | 5     | WCAG 2.2 A/AA on every page, including an open bet slip                                         |
+| Bug-proof     | `scripts/bug-proof.ts` | 7/7   | With `BUGS=on`, each planted bug must be caught by a failing `@bug:<id>` test                   |
+
+```sh
+npm run test:unit                  # no stack needed
+npm run app:up && npm run test:api && npm run test:e2e
+npm run app:up:bugs && npm run bug-proof
+```
+
+`npm run report` turns the results into HTML reports under `reports/<layer>/`.
+
 ## Architecture
 
 ```mermaid
@@ -50,10 +68,14 @@ flowchart LR
 
 ## CI
 
-| Workflow | Runs                                                                     | When              |
-| -------- | ------------------------------------------------------------------------ | ----------------- |
-| `ci`     | commitlint, format, lint, typecheck, web build                           | every PR and push |
-| `ci`     | builds the Docker stack and smoke-tests it with `BUGS=off` and `BUGS=on` | every PR and push |
+| Job                   | Runs                                                                    | When              |
+| --------------------- | ----------------------------------------------------------------------- | ----------------- |
+| `quality`             | commitlint, format, lint, typecheck, web build, unit tests              | every PR and push |
+| `tests (BUGS=off)`    | Docker stack, then smoke, all API tests and `@smoke` E2E; must pass     | every PR and push |
+| `bug-proof (BUGS=on)` | Docker stack with bugs, every `@bug` test; each of the 7 must be caught | every PR and push |
+
+**Retries** are for infrastructure flake only (`retries: { runMode: 1, openMode: 0 }`), and the
+bug-proof run uses none: a planted bug must fail first time.
 
 ## Reports
 
@@ -82,3 +104,11 @@ The test reports will be published to **https://bill-adepoju.github.io/stakehous
 - **One switch, seven exact lines.** `BUGS=on` changes behaviour only at seven
   `bug('<id>')` checks, so "correct" and "buggy" are the same build. The test suite's
   bug-proof job runs against both.
+- **Prove each bug is caught, not just that "something failed".** Tests name the bug they
+  target (`@bug:<id>`), and the bug-proof check fails if any single bug has no failing test.
+  A suite that only goes red overall could be catching one bug seven times.
+- **Every test makes its own data.** API and E2E tests create their own player, money and
+  fixtures through the API (admin endpoints create fixtures and settle them), so tests run in
+  any order and never depend on the seed.
+- **axe-core without a plugin.** `cypress-axe` doesn't support Cypress 16 yet, so
+  `cy.checkA11y` injects axe-core itself and fails with every rule and element listed.

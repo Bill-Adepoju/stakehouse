@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Transaction history",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "type", "amount", "reference", "businessDate", "createdAt"],
+    "properties": {
+      "id": { "type": "integer", "minimum": 1 },
+      "type": { "enum": ["deposit", "withdrawal", "stake", "payout"] },
+      "amount": { "type": "integer", "not": { "const": 0 } },
+      "reference": { "type": "string", "pattern": "^(bet|deposit):[0-9]+$|^withdrawal$" },
+      "businessDate": { "type": "string", "format": "date" },
+      "createdAt": { "type": "string", "format": "date-time" }
+    }
+  }
+}

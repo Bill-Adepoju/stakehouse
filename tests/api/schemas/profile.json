@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "email",
+    "dateOfBirth",
+    "balance",
+    "dailyDepositLimit",
+    "depositedToday",
+    "excludedUntil"
+  ],
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "email": { "type": "string", "format": "email" },
+    "dateOfBirth": { "type": "string", "format": "date" },
+    "balance": { "type": "integer" },
+    "dailyDepositLimit": { "type": ["integer", "null"], "minimum": 1 },
+    "depositedToday": { "type": "integer", "minimum": 0 },
+    "excludedUntil": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

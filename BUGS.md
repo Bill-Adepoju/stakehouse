@@ -8,15 +8,19 @@ real defects instead of just running green.
 Each bug is one `bug('<id>')` check at the exact line where correct and buggy behaviour
 split (`packages/core/src/bugs.ts`). Search the code for the id to find it.
 
-| #   | Id                         | Layer | What goes wrong                                                  | Where                             |
-| --- | -------------------------- | ----- | ---------------------------------------------------------------- | --------------------------------- |
-| 1   | `acca-rounding`            | Core  | Accumulator odds round each leg to 2 dp before multiplying       | `packages/core/src/odds.ts`       |
-| 2   | `deposit-limit-off-by-one` | Core  | The daily deposit limit lets through limit + ₦1                  | `packages/core/src/limits.ts`     |
-| 3   | `bet-double-submit`        | API   | Bet placement ignores the Idempotency-Key, so a retry bets twice | `apps/api/src/routes/bets.ts`     |
-| 4   | `negative-stake-api`       | API   | The API accepts a negative stake (the UI blocks it)              | `apps/api/src/routes/bets.ts`     |
-| 5   | `settlement-timezone`      | Core  | Settlement books the server's (UTC) date instead of Lagos time   | `packages/core/src/dates.ts`      |
-| 6   | `currency-no-kobo`         | Core  | Money shows without kobo: `₦1,234` instead of `₦1,234.50`        | `packages/core/src/money.ts`      |
-| 7   | `stake-input-label`        | UI    | The bet slip's stake field has no accessible label               | `apps/web/components/BetSlip.tsx` |
+Every test that targets a bug has `@bug:<id>` in its title. `npm run bug-proof` runs those tests
+against `BUGS=on` and fails unless **each** bug is caught by at least one failing test; CI runs it
+on every PR and the result is published at `/reports/bug-proof/`.
+
+| #   | Id                         | Layer | What goes wrong                                                  | Where                             | Caught by               |
+| --- | -------------------------- | ----- | ---------------------------------------------------------------- | --------------------------------- | ----------------------- |
+| 1   | `acca-rounding`            | Core  | Accumulator odds round each leg to 2 dp before multiplying       | `packages/core/src/odds.ts`       | unit · API · E2E        |
+| 2   | `deposit-limit-off-by-one` | Core  | The daily deposit limit lets through limit + ₦1                  | `packages/core/src/limits.ts`     | unit · API              |
+| 3   | `bet-double-submit`        | API   | Bet placement ignores the Idempotency-Key, so a retry bets twice | `apps/api/src/routes/bets.ts`     | API                     |
+| 4   | `negative-stake-api`       | API   | The API accepts a negative stake (the UI blocks it)              | `apps/api/src/routes/bets.ts`     | API                     |
+| 5   | `settlement-timezone`      | Core  | Settlement books the server's (UTC) date instead of Lagos time   | `packages/core/src/dates.ts`      | unit · API              |
+| 6   | `currency-no-kobo`         | Core  | Money shows without kobo: `₦1,234` instead of `₦1,234.50`        | `packages/core/src/money.ts`      | unit · E2E              |
+| 7   | `stake-input-label`        | UI    | The bet slip's stake field has no accessible label               | `apps/web/components/BetSlip.tsx` | E2E (label check + axe) |
 
 ## How each one shows up
 

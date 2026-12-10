@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Deposit",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "amount", "status", "businessDate", "createdAt", "completedAt"],
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "amount": { "type": "integer", "minimum": 10000 },
+    "status": { "enum": ["pending", "succeeded", "failed"] },
+    "businessDate": { "type": "string", "format": "date" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "completedAt": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

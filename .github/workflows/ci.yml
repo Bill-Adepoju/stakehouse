@@ -1,5 +1,10 @@
 name: ci
 
+# Every PR and push:
+#   quality    format, lint, typecheck, web build, unit tests
+#   tests      BUGS=off: the stack must pass smoke, API and @smoke E2E tests
+#   bug-proof  BUGS=on: every one of the 7 planted bugs must be caught by a failing test
+
 on:
   pull_request:
   push:
@@ -16,6 +21,8 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      CYPRESS_INSTALL_BINARY: 0 # not needed to lint, typecheck or unit test
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,27 +45,71 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build:web
+      - run: npm run test:unit
 
-  stack:
+  tests:
+    name: tests (BUGS=off)
     needs: quality
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        bugs: [off, on]
-    name: stack (BUGS=${{ matrix.bugs }})
-    env:
-      BUGS: ${{ matrix.bugs }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+          cache: npm
+      - name: Cache Cypress binary
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
       - name: Build and start the stack
         run: docker compose up -d --build --wait
-      - name: Smoke test
-        run: EXPECT_BUGS=${{ matrix.bugs }} node scripts/smoke.ts
+      - run: node scripts/smoke.ts
+      - run: npm run test:api
+      - run: npm run test:e2e:smoke
+      - name: Build reports
+        if: ${{ !cancelled() }}
+        run: npm run report
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: test-reports
+          path: |
+            reports/api
+            reports/e2e
+            reports/raw/screenshots
+          retention-days: 14
       - name: Service logs
         if: failure()
         run: docker compose logs --tail 100
+
+  bug-proof:
+    name: bug-proof (BUGS=on)
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Cache Cypress binary
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - name: Build and start the stack with the planted bugs
+        run: docker compose --env-file .env.bugs up -d --build --wait
+      - run: EXPECT_BUGS=on node scripts/smoke.ts
+      # Runs every @bug-tagged test and fails unless each planted bug is caught.
+      - run: npm run bug-proof
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: bug-proof
+          path: reports/bug-proof
+          retention-days: 14
