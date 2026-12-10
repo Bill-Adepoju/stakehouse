@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Bet",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "stake",
+    "combinedOdds",
+    "potentialPayout",
+    "status",
+    "placedAt",
+    "settledAt",
+    "settlementDate",
+    "legs"
+  ],
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "stake": { "type": "integer", "minimum": 100 },
+    "combinedOdds": { "type": "integer", "exclusiveMinimum": 1000 },
+    "potentialPayout": { "type": "integer", "minimum": 0 },
+    "status": { "enum": ["open", "won", "lost"] },
+    "placedAt": { "type": "string", "format": "date-time" },
+    "settledAt": { "type": ["string", "null"], "format": "date-time" },
+    "settlementDate": { "type": ["string", "null"], "format": "date" },
+    "legs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["selectionId", "fixtureId", "odds", "result", "outcome", "home", "away"],
+        "properties": {
+          "selectionId": { "type": "integer" },
+          "fixtureId": { "type": "integer" },
+          "odds": { "type": "integer", "exclusiveMinimum": 1000 },
+          "result": { "enum": ["pending", "won", "lost"] },
+          "outcome": { "enum": ["home", "draw", "away"] },
+          "home": { "type": "string" },
+          "away": { "type": "string" }
+        }
+      }
+    }
+  }
+}
