@@ -20,9 +20,9 @@ export function formatOdds(milli: MilliOdds): string {
 /** Rounds the non-negative fraction num/den half-up to an integer. */
 const roundHalfUp = (num: bigint, den: bigint): bigint => (num * 2n + den) / (den * 2n);
 
-/** Bug "acca-rounding": rounds EACH leg to 2 decimal places before multiplying. */
+/** Bug "acca-rounding": on accumulators, rounds EACH leg to 2 dp before multiplying. */
 const legsUsed = (legs: readonly MilliOdds[]): readonly MilliOdds[] =>
-  bug('acca-rounding') ? legs.map((leg) => Math.round(leg / 10) * 10) : legs;
+  bug('acca-rounding') && legs.length > 1 ? legs.map((leg) => Math.round(leg / 10) * 10) : legs;
 
 /** Combined odds of a bet in milli-odds: the product of every leg, rounded once. */
 export function combinedOdds(legs: readonly MilliOdds[]): MilliOdds {
