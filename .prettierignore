@@ -3,3 +3,5 @@ dist/
 reports/
 coverage/
 package-lock.json
+.next/
+next-env.d.ts

@@ -1,0 +1,13 @@
+{
+  "name": "@stakehouse/payments-mock",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Mock card payment provider that confirms charges through a signed webhook.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "fastify": "^5.12.8"
+  }
+}

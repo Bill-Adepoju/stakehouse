@@ -1,73 +1,84 @@
-# qa-template
+# stakehouse
 
-[![ci](https://github.com/Bill-Adepoju/qa-template/actions/workflows/ci.yml/badge.svg)](https://github.com/Bill-Adepoju/qa-template/actions/workflows/ci.yml)
+[![ci](https://github.com/Bill-Adepoju/stakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/Bill-Adepoju/stakehouse/actions/workflows/ci.yml)
 
-The GitHub template every test repo in this portfolio starts from, so all of them share one set of
-conventions: TypeScript, linting, conventional commits, CI and report publishing.
+A small iGaming app, a sportsbook with a naira wallet, built to be tested. It runs correctly
+by default, and with `BUGS=on` it runs with **seven planted bugs** ([BUGS.md](BUGS.md)) that
+the test suite must catch.
 
-## What it tests
+## What it does
 
-The template's own toolchain, so a repo created from it starts green:
-
-- formatting (Prettier), linting (ESLint, type-aware) and type checking (TypeScript, strict)
-- commit messages follow [Conventional Commits](https://www.conventionalcommits.org/)
-- `uniqueId()`, the shared test-data helper, has unit tests
+- **Sign-up with an 18+ age gate** (date of birth checked against today in Lagos)
+- **Wallet in NGN** with kobo precision (`₦1,234.50`): deposits go through a mock card
+  provider that confirms by **signed webhook**; deposits are idempotent; withdrawals
+- **Odds and a bet slip**: singles and accumulators, with the potential return shown live
+- **Settlement**: an admin endpoint (standing in for a results feed) settles a match and pays winners
+- **Transaction history**, booked by business date in Lagos time (WAT)
+- **Safer gambling**: a daily deposit limit and self-exclusion, which blocks bets and deposits
 
 ## Run it
 
+Needs Docker.
+
 ```sh
 npm ci
-npm run lint && npm run typecheck && npm test
+npm run app:up          # http://localhost:3000 (bugs off)
+npm run app:up:bugs     # same stack with the 7 planted bugs on
 ```
 
-To start a new repo: **Use this template** on GitHub, then copy
-[`docs/README_TEMPLATE.md`](docs/README_TEMPLATE.md) over this README.
+`npm run smoke` checks a running stack. `npm run app:down` stops it and wipes the database.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  dev[git commit] -->|husky| hooks[lint-staged + commitlint]
-  hooks --> pr[Pull request]
-  pr --> ci[ci.yml: commitlint, format, lint, typecheck, test]
-  main[push to main] --> pages[pages.yml]
-  pages --> idx[reports index] --> gh[GitHub Pages]
+  browser[Browser] -->|httpOnly session cookie| web[web<br/>Next.js]
+  browser -->|fetch, CORS| api[api<br/>Fastify]
+  api --> db[(Postgres<br/>ledger in kobo)]
+  api -->|POST /charges| pay[payments-mock]
+  pay -->|signed webhook| api
+  core[packages/core<br/>money · odds · limits · dates · bugs] -.-> api
+  core -.-> web
 ```
+
+| Workspace            | What it is                                                             |
+| -------------------- | ---------------------------------------------------------------------- |
+| `packages/core`      | Pure business rules (money, odds, limits, dates) and the bug switch    |
+| `apps/api`           | REST API: accounts, wallet, bets, settlement, webhooks                 |
+| `apps/payments-mock` | Fake card provider: answers 202, then confirms via HMAC-signed webhook |
+| `apps/web`           | Next.js front end: odds, bet slip, wallet, my bets, safer gambling     |
 
 ## CI
 
-| Workflow | Runs                                                  | When              |
-| -------- | ----------------------------------------------------- | ----------------- |
-| `ci`     | commitlint (PRs), format check, lint, typecheck, test | every PR and push |
-| `pages`  | builds `reports/index.html`, publishes `reports/`     | push to `main`    |
-
-Repos made from this template add a `nightly` workflow for `@regression` at 02:00 UTC. `@smoke`
-tests run on every PR.
-
-**Retries** are for infrastructure flake only (`retries: { runMode: 1, openMode: 0 }`). A test that
-needs a retry to pass is a bug to fix, not a pass.
+| Workflow | Runs                                                                     | When              |
+| -------- | ------------------------------------------------------------------------ | ----------------- |
+| `ci`     | commitlint, format, lint, typecheck, web build                           | every PR and push |
+| `ci`     | builds the Docker stack and smoke-tests it with `BUGS=off` and `BUGS=on` | every PR and push |
 
 ## Reports
 
-Live at **https://bill-adepoju.github.io/qa-template/**. In this repo the page only lists report
-folders; in the test repos it links real HTML reports.
+The test reports will be published to **https://bill-adepoju.github.io/stakehouse/**.
 
 ## Design decisions
 
-- **Node 24 LTS, not Node 20.** Node 20 reached end of life in April 2026, and current ESLint,
-  commitlint and lint-staged need Node 22.12 or newer. Node 24 is supported until April 2028.
-- **TypeScript runs directly, with no build step.** Node 24 strips types natively, so scripts and
-  tests run as `.ts` files. `erasableSyntaxOnly` keeps out the few TS features (enums, namespaces)
-  that would need compiling.
-- **Type-aware linting (`strictTypeChecked`).** It catches unhandled promises and unsafe `any`,
-  the bugs that make tests flaky or falsely green, and plain linting can't see types.
-- **Prettier formats, ESLint finds problems.** `eslint-config-prettier` turns off ESLint's style
-  rules so the two tools never argue.
-- **Commit rules are checked twice.** Husky checks commits locally, but `--no-verify` skips hooks,
-  so CI runs commitlint over every commit in a PR as well.
-- **Reports go to Pages, not to git.** `reports/` is git-ignored and published as a Pages artifact,
-  so history stays small and the report always matches the commit that produced it.
-- **`uniqueId()` lives in the template.** Every test creates its own data, and every repo needs the
-  same collision-safe naming (`qa_<timestamp>_<rand>`).
-- **LF line endings everywhere** (`.gitattributes`). Work happens on Windows and CI runs on Linux;
-  without this, Prettier would flag every file in CI.
+- **Money is integer kobo everywhere.** No floats in prices, balances or the database
+  (`BIGINT`), so ₦0.10 + ₦0.20 is always ₦0.30.
+- **Odds as integer thousandths, payout computed once.** 1.833 is stored as `1833`. A payout
+  is the exact product of all legs times the stake (BigInt), rounded to the kobo once at the
+  end. Planted bug #1 is what happens when you round too early.
+- **A ledger, not a balance column.** The balance is the sum of the player's ledger rows. It
+  can't drift from the history, and every movement has a reference (`bet:42`, `deposit:7`).
+- **Every money movement locks the player's row.** `SELECT … FOR UPDATE` serialises a
+  player's concurrent requests, so two bets can't both spend the same naira.
+- **Idempotency keys on deposits and bets.** Clients send an `Idempotency-Key`; a retry
+  returns the original result instead of charging again. The web app makes one key per
+  intended bet, so a double-click is harmless.
+- **The payment provider is asynchronous, like a real one.** It answers `202`, then calls a
+  webhook signed with HMAC-SHA256 over the raw body. The API rejects bad signatures and
+  ignores duplicate deliveries.
+- **Lagos time for business rules, UTC on the server.** Days, deposit limits and
+  settlement dates use `Africa/Lagos`; containers run on UTC like production hosts. That gap
+  is where bug #5 lives.
+- **One switch, seven exact lines.** `BUGS=on` changes behaviour only at seven
+  `bug('<id>')` checks, so "correct" and "buggy" are the same build. The test suite's
+  bug-proof job runs against both.

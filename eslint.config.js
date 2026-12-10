@@ -6,7 +6,14 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['node_modules/', 'dist/', 'reports/', 'coverage/']),
+  globalIgnores([
+    'node_modules/',
+    'dist/',
+    'reports/',
+    'coverage/',
+    '**/.next/',
+    '**/next-env.d.ts',
+  ]),
   eslint.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
@@ -29,6 +36,10 @@ export default defineConfig(
         },
       ],
     },
+  },
+  {
+    files: ['apps/web/**/*.{ts,tsx}'],
+    languageOptions: { globals: globals.browser },
   },
   {
     // Config files are plain JS and sit outside tsconfig, so skip type-aware rules for them.
