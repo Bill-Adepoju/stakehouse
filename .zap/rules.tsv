@@ -1,0 +1,8 @@
+# ZAP baseline rules: FAIL fails the nightly scan, WARN reports, IGNORE skips (with a reason).
+10020	FAIL	(Anti-clickjacking header)
+10021	FAIL	(X-Content-Type-Options header)
+10038	FAIL	(Content Security Policy header)
+10063	FAIL	(Permissions Policy header)
+90004	FAIL	(Cross-origin isolation headers: COEP, COOP, CORP)
+10049	IGNORE	(Non-storable content: per-player pages are deliberately not cached)
+10055	WARN	(CSP script-src unsafe-inline: Next.js hydration scripts; a nonce policy needs middleware)
