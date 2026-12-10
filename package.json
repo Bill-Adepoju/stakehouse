@@ -13,7 +13,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc && tsc -p apps/web && tsc -p cypress",
+    "typecheck": "tsc && tsc -p apps/web && tsc -p cypress && tsc -p tests/contract && tsc -p tests/perf",
     "build:web": "npm run build -w @stakehouse/web",
     "app:up": "docker compose up -d --build --wait",
     "app:up:bugs": "docker compose --env-file .env.bugs up -d --build --wait",
@@ -30,7 +30,15 @@
     "test:e2e:smoke": "cypress run --expose grep=@smoke,grepFilterSpecs=true,grepOmitFiltered=true",
     "test": "npm run test:unit && npm run test:api && npm run test:e2e",
     "bug-proof": "node scripts/bug-proof.ts",
-    "report": "node scripts/report.ts"
+    "report": "node scripts/report.ts",
+    "test:visual": "docker compose run --rm visual",
+    "test:visual:update": "docker compose --env-file .env.visual-update run --rm visual",
+    "pretest:perf": "node -e \"fs.mkdirSync('reports/perf',{recursive:true});fs.mkdirSync('reports/raw',{recursive:true})\"",
+    "test:perf": "k6 run tests/perf/bet-placement.ts",
+    "test:contract:consumer": "jest --selectProjects contract --runTestsByPath tests/contract/web.consumer.pact.ts --json --outputFile=reports/raw/contract-consumer.json",
+    "test:contract:provider": "jest --selectProjects contract --runTestsByPath tests/contract/api.provider.pact.ts --json --outputFile=reports/raw/contract-provider.json",
+    "test:contract": "npm run test:contract:consumer && npm run test:contract:provider",
+    "pretest:contract:consumer": "node -e \"fs.mkdirSync('reports/raw',{recursive:true})\""
   },
   "lint-staged": {
     "*.{ts,js}": [
@@ -46,9 +54,12 @@
     "@cypress/grep": "^7.0.0",
     "@eslint/js": "^10.0.1",
     "@jest/globals": "^30.5.2",
+    "@pact-foundation/pact": "^17.1.4",
+    "@simonsmith/cypress-image-snapshot": "^11.0.0",
     "@swc/core": "^1.16.30",
     "@swc/jest": "^0.2.39",
     "@types/frisby": "^2.0.17",
+    "@types/k6": "^2.4.1",
     "@types/node": "^24.19.2",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
@@ -82,6 +93,7 @@
   "allowScripts": {
     "cypress@16.5.1": true,
     "@swc/core@1.16.30": true,
-    "@parcel/watcher": false
+    "@parcel/watcher": false,
+    "@scarf/scarf": false
   }
 }
