@@ -66,16 +66,18 @@ export default function OddsPage() {
                       type="button"
                       className={picked ? 'price picked' : 'price'}
                       aria-pressed={picked}
-                      aria-label={`${label} at ${formatOdds(s.odds)}`}
                       data-testid={`price-${String(s.id)}`}
                       onClick={() => {
                         toggle(f, s.id);
                       }}
                     >
+                      {/* The visible "1 / X / 2" and odds stay part of the accessible name
+                          (WCAG 2.5.3); the outcome is added for screen readers. */}
                       <span className="outcome">
                         {s.outcome === 'draw' ? 'X' : s.outcome === 'home' ? '1' : '2'}
-                      </span>
+                      </span>{' '}
                       {formatOdds(s.odds)}
+                      <span className="visually-hidden">, {label}</span>
                     </button>
                   );
                 })}

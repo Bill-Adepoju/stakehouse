@@ -89,7 +89,6 @@ export function BetSlip({
       name="stake"
       inputMode="decimal"
       autoComplete="off"
-      placeholder="0.00"
       value={stakeText}
       data-testid="stake-input"
       aria-invalid={touched && problem !== null}
