@@ -8,7 +8,13 @@ reports/
 .env
 .env.*
 !.env.example
+!.env.bugs
 
 .DS_Store
 Thumbs.db
 *.log
+
+# Next.js build output and generated types
+.next/
+next-env.d.ts
+*.tsbuildinfo

@@ -2,7 +2,7 @@
   "name": "stakehouse",
   "version": "0.0.0",
   "private": true,
-  "description": "Template for my QA repos: TypeScript, linting, conventional commits, CI and report publishing.",
+  "description": "A small iGaming app (sportsbook + wallet) with seven planted bugs, tested at every layer.",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -13,8 +13,12 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc",
-    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc && tsc -p apps/web",
+    "build:web": "npm run build -w @stakehouse/web",
+    "app:up": "docker compose up -d --build --wait",
+    "app:up:bugs": "docker compose --env-file .env.bugs up -d --build --wait",
+    "app:down": "docker compose down -v",
+    "smoke": "node scripts/smoke.ts",
     "reports:index": "node scripts/reports-index.ts",
     "prepare": "husky"
   },
@@ -31,6 +35,9 @@
     "@commitlint/types": "^21.2.3",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.2",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.13.0",
@@ -39,5 +46,9 @@
     "prettier": "^3.9.10",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1"
-  }
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ]
 }
