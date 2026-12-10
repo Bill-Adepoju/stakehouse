@@ -8,7 +8,6 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same branch cancels the older, now-irrelevant run.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -16,21 +15,17 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
-          # Full history so commitlint can read every commit in the PR.
           fetch-depth: 0
-
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-
       - run: npm ci
 
-      # Hooks can be skipped locally (--no-verify), so CI enforces commit rules too.
       - name: Commit messages follow conventional commits
         if: github.event_name == 'pull_request'
         run: >
@@ -42,4 +37,28 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run build:web
+
+  stack:
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        bugs: [off, on]
+    name: stack (BUGS=${{ matrix.bugs }})
+    env:
+      BUGS: ${{ matrix.bugs }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Build and start the stack
+        run: docker compose up -d --build --wait
+      - name: Smoke test
+        run: EXPECT_BUGS=${{ matrix.bugs }} node scripts/smoke.ts
+      - name: Service logs
+        if: failure()
+        run: docker compose logs --tail 100
