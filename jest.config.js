@@ -24,5 +24,12 @@ export default {
       transformIgnorePatterns: ['/node_modules/(?!@stakehouse/)'],
       testTimeout: 30_000,
     },
+    {
+      displayName: 'contract',
+      testMatch: ['<rootDir>/tests/contract/**/*.pact.ts'],
+      transform: { '^.+\\.ts$': swc },
+      transformIgnorePatterns: ['/node_modules/(?!@stakehouse/)'],
+      testTimeout: 60_000,
+    },
   ],
 };

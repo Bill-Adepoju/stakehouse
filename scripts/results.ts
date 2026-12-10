@@ -5,7 +5,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export type Layer = 'unit' | 'api' | 'e2e';
+export type Layer = 'unit' | 'api' | 'contract' | 'e2e' | 'visual';
 
 export interface TestResult {
   layer: Layer;
@@ -63,13 +63,13 @@ function fromJest(layer: Layer, path: string): TestResult[] {
   );
 }
 
-function fromMochawesome(dir: string): TestResult[] {
+function fromMochawesome(dir: string, layer: Layer): TestResult[] {
   if (!existsSync(dir)) return [];
   const results: TestResult[] = [];
   const walk = (suite: MochaSuite, file: string): void => {
     for (const t of suite.tests) {
       results.push({
-        layer: 'e2e',
+        layer,
         title: t.fullTitle,
         file: suite.file || file,
         state: t.fail ? 'failed' : t.pass ? 'passed' : 'skipped',
@@ -90,7 +90,10 @@ export function readResults(): TestResult[] {
   return [
     ...fromJest('unit', join(RAW, 'unit.json')),
     ...fromJest('api', join(RAW, 'api.json')),
-    ...fromMochawesome(join(RAW, 'e2e')),
+    ...fromJest('contract', join(RAW, 'contract-consumer.json')),
+    ...fromJest('contract', join(RAW, 'contract-provider.json')),
+    ...fromMochawesome(join(RAW, 'e2e'), 'e2e'),
+    ...fromMochawesome(join(RAW, 'visual'), 'visual'),
   ];
 }
 

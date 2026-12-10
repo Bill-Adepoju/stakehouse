@@ -1,0 +1,114 @@
+name: nightly
+
+# The full test pyramid, nightly at 02:00 UTC, after every merge to main, and on demand.
+# Every layer's report is published to GitHub Pages under /reports/<layer>/ (via pages.yml).
+# Steps keep running after a failing layer so the published site shows every result;
+# the job still fails if any layer failed.
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Cache Cypress binary
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+
+      - name: Build and start the stack (BUGS=off)
+        run: docker compose up -d --build --wait
+
+      - name: Unit
+        run: npm run test:unit
+      - name: API
+        if: ${{ !cancelled() }}
+        run: npm run test:api
+      - name: Contract (Pact)
+        if: ${{ !cancelled() }}
+        run: npm run test:contract
+      - name: E2E and accessibility (all specs)
+        if: ${{ !cancelled() }}
+        run: npm run test:e2e
+      - name: Visual regression (pinned Cypress image)
+        if: ${{ !cancelled() }}
+        run: npm run test:visual
+      - name: Layer reports
+        if: ${{ !cancelled() }}
+        run: npm run report
+
+      - uses: grafana/setup-k6-action@v1
+        if: ${{ !cancelled() }}
+      - name: Performance (k6)
+        if: ${{ !cancelled() }}
+        run: npm run test:perf
+
+      - name: Security (OWASP ZAP baseline)
+        if: ${{ !cancelled() }}
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: http://localhost:3000
+          rules_file_name: .zap/rules.tsv
+          # -I: warnings don't fail the run; rules set to FAIL in rules.tsv do.
+          cmd_options: '-I'
+          allow_issue_writing: false
+          artifact_name: zap-report
+      - name: Publish the ZAP report
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p reports/security
+          cp report_html.html reports/security/index.html
+
+      - name: Restart the stack with the planted bugs
+        if: ${{ !cancelled() }}
+        run: docker compose --env-file .env.bugs up -d --wait
+      - name: Bug-proof (BUGS=on)
+        if: ${{ !cancelled() }}
+        run: npm run bug-proof
+
+      - name: Pages index
+        if: ${{ !cancelled() }}
+        run: |
+          rm -rf reports/raw
+          npm run reports:index
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: nightly-reports
+          path: reports
+          retention-days: 30
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          path: reports
+      - name: Service logs
+        if: failure()
+        run: docker compose logs --tail 100
+
+  publish:
+    needs: regression
+    if: ${{ !cancelled() && needs.regression.result != 'skipped' }}
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      pages: write
+      id-token: write

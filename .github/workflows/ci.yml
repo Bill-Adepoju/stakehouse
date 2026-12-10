@@ -2,7 +2,7 @@ name: ci
 
 # Every PR and push:
 #   quality    format, lint, typecheck, web build, unit tests
-#   tests      BUGS=off: the stack must pass smoke, API and @smoke E2E tests
+#   tests      BUGS=off: the stack must pass smoke, API, contract and @smoke E2E tests
 #   bug-proof  BUGS=on: every one of the 7 planted bugs must be caught by a failing test
 
 on:
@@ -68,6 +68,7 @@ jobs:
         run: docker compose up -d --build --wait
       - run: node scripts/smoke.ts
       - run: npm run test:api
+      - run: npm run test:contract
       - run: npm run test:e2e:smoke
       - name: Build reports
         if: ${{ !cancelled() }}
@@ -78,6 +79,7 @@ jobs:
           name: test-reports
           path: |
             reports/api
+            reports/contract
             reports/e2e
             reports/raw/screenshots
           retention-days: 14

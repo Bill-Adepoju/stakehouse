@@ -15,7 +15,9 @@ import type { Layer, TestResult } from './results.ts';
 const TITLES: Record<Layer, string> = {
   unit: 'Unit tests · core rules',
   api: 'API tests · Frisby + JSON Schema',
+  contract: 'Contract tests · Pact (web ↔ API)',
   e2e: 'End-to-end tests · Cypress + axe',
+  visual: 'Visual regression · Cypress snapshots',
 };
 
 function toMochawesome(results: TestResult[]) {
@@ -104,7 +106,7 @@ function toMochawesome(results: TestResult[]) {
 }
 
 const all = readResults();
-for (const layer of ['unit', 'api', 'e2e'] as const) {
+for (const layer of ['unit', 'api', 'contract', 'e2e', 'visual'] as const) {
   const results = all.filter((r) => r.layer === layer);
   if (results.length === 0) continue;
   await marge.create(toMochawesome(results), {
