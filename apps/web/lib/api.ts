@@ -2,7 +2,8 @@
  * Browser client for the Stakehouse API. The session lives in an httpOnly cookie set by
  * the API, so every call sends credentials and the page never touches the token.
  */
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+/** Read per call (Next inlines it at build time; contract tests point it at a mock). */
+export const apiUrl = (): string => process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -31,7 +32,7 @@ export async function api<T>(
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
 
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetch(`${apiUrl()}${path}`, {
     method,
     credentials: 'include',
     headers,
