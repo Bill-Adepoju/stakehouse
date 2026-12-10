@@ -1,4 +1,5 @@
 import { plugin as cypressGrepPlugin } from '@cypress/grep/plugin';
+import { addMatchImageSnapshotPlugin } from '@simonsmith/cypress-image-snapshot/plugin';
 import { defineConfig } from 'cypress';
 
 const webUrl = process.env.WEB_URL ?? 'http://localhost:3000';
@@ -9,8 +10,9 @@ export default defineConfig({
     baseUrl: webUrl,
     specPattern: 'cypress/e2e/**/*.cy.ts',
     supportFile: 'cypress/support/e2e.ts',
-    setupNodeEvents(_on, config) {
+    setupNodeEvents(on, config) {
       cypressGrepPlugin(config);
+      addMatchImageSnapshotPlugin(on);
       return config;
     },
   },

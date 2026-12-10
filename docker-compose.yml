@@ -69,3 +69,20 @@ services:
       - '3000:3000'
     depends_on:
       api: { condition: service_healthy }
+
+  # Visual regression runner: `npm run test:visual` (compare) or `npm run test:visual:update`.
+  # A pinned Cypress + Chrome image, so screenshots match on every machine.
+  visual:
+    profiles: [visual]
+    image: cypress/included:cypress-16.5.1-node-26.15.0-chrome-158.0.8127.107-1-ff-162.0-edge-158.0.4370.61-1
+    working_dir: /work
+    entrypoint: ['sh', 'scripts/run-visual.sh']
+    environment:
+      WEB_URL: http://web:3000
+      CYPRESS_INSTALL_BINARY: '0'
+      UPDATE_SNAPSHOTS: ${UPDATE_SNAPSHOTS:-false}
+    volumes:
+      - .:/work
+      - /work/node_modules
+    depends_on:
+      web: { condition: service_started }
