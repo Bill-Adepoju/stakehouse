@@ -1,6 +1,7 @@
 # stakehouse
 
 [![ci](https://github.com/Bill-Adepoju/stakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/Bill-Adepoju/stakehouse/actions/workflows/ci.yml)
+[![nightly](https://github.com/Bill-Adepoju/stakehouse/actions/workflows/nightly.yml/badge.svg)](https://github.com/Bill-Adepoju/stakehouse/actions/workflows/nightly.yml)
 
 A small iGaming app, a sportsbook with a naira wallet, built to be tested. It runs correctly
 by default, and with `BUGS=on` it runs with **seven planted bugs** ([BUGS.md](BUGS.md)) that
